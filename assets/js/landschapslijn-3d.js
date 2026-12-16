@@ -22,7 +22,7 @@ const T = await laadTerrein(stage.dataset.terrein);
 const S = 10;
 const cx = (T.xmin + T.xmax) / 2, cy = (T.ymin + T.ymax) / 2;
 const basis = Math.floor(T.lo) - 0.5;
-let ex = 8;
+let ex = 6;
 const wx = x => (x - cx) / S;
 const wz = y => (cy - y) / S;
 const wy = h => (h - basis) * ex / S;
@@ -113,27 +113,147 @@ function zetHoogte() {
 }
 
 // --- dieren die we zelf bij een punt zagen (eigen veldwaarnemingen) ---
-// Het icoontje volgt uit de tekst in de kolom dieren; de tekst zelf blijft
+// Het plaatje volgt uit de tekst in de kolom dieren; de tekst zelf blijft
 // leidend en staat in het kaartje. Geen punt zonder waarneming krijgt een dier.
 const fauna = new THREE.Group(); scene.add(fauna);
-const DIER_ICOON = [[/buizerd|roofvogel|vogel/i, '🦅'], [/\bree\b/i, '🦌'], [/haas/i, '🐇'], [/vos/i, '🦊'], [/kikker|pad\b/i, '🐸']];
-const dierIcoon = t => { for (const [re, e] of DIER_ICOON) if (re.test(t)) return e; return '🐾'; };
-function dierSprite(emoji) {
-  const c = document.createElement('canvas'); c.width = c.height = 128;
-  const g = c.getContext('2d');
-  g.font = '92px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(emoji, 64, 70);
-  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }));
-  s.scale.set(1.4, 1.4, 1.4);
+const dierBasis = document.getElementById('l3d-script').dataset.dieren || '/assets/img/dieren/';
+const texLoader = new THREE.TextureLoader();
+function dierSprite(bestand, schaal, altijdZichtbaar) {
+  const tex = texLoader.load(dierBasis + bestand); tex.anisotropy = 4;
+  if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: !altijdZichtbaar }));
+  s.scale.set(schaal, schaal, schaal); fauna.add(s);
   return s;
 }
+// Dieren die over de grond lopen (ree, haas): langzaam wandelend rond hun punt.
 const dieren = [];
+// Overvliegende buizerds: die laten we echt rondjes zweven boven hun punt.
+const vogels = [];
+function grondDier(bestand, p, schaal, rx, ry, snelheid) {
+  return { obj: dierSprite(bestand, schaal, false), bx: p.RD_x, by: p.RD_y,
+    rx, ry, snelheid, fase: Math.random() * Math.PI * 2, lift: schaal * 0.44, schaal };
+}
 for (const p of punten) {
   if (!p.dieren) continue;
-  const s = dierSprite(dierIcoon(String(p.dieren))); fauna.add(s);
-  dieren.push({ obj: s, p, lift: 2.8, fase: Math.random() * Math.PI * 2 });
+  const t = String(p.dieren);
+  if (/buizerd|roofvogel|vogel/i.test(t)) {
+    const n = Math.min(5, Math.max(1, parseInt(t, 10) || 3)); // "3 overvliegende buizerds" -> 3
+    const cx = wx(p.RD_x), cz = wz(p.RD_y), baseH = T.hoogte(p.RD_x, p.RD_y);
+    for (let j = 0; j < n; j++) {
+      vogels.push({ obj: dierSprite('buizerd-vlucht.svg', 1.5, false), cx, cz, baseH,
+        straal: 5 + j * 2.5 + Math.random() * 2, lift: 20 + Math.random() * 8,
+        snelheid: (0.12 + Math.random() * 0.06) * (j % 2 ? -1 : 1), fase: Math.random() * Math.PI * 2 });
+    }
+  } else if (/\bree\b/i.test(t)) {
+    dieren.push(grondDier('ree-grond.svg', p, 2.6, 16, 12, 0.16));
+  } else if (/haas|konijn/i.test(t)) {
+    dieren.push(grondDier('haas-grond.svg', p, 1.8, 11, 8, 0.3));
+  }
 }
+
+// --- begroeiing: ter illustratie (grove den, heide/gras, riet) ---
+// Niet ingemeten: soort en plek per plant zijn niet gemeten. Dit maakt het
+// beeld herkenbaar als het beboste Oud Meer met een open ven, meer niet.
+const INF = 1e9, nxv = T.nx, nyv = T.ny, wDist = new Float32Array(nxv * nyv);
+for (let i = 0; i < nxv * nyv; i++) wDist[i] = T.water[i] ? 0 : INF;
+const relax = (i, j, d) => { if (wDist[j] + d < wDist[i]) wDist[i] = wDist[j] + d; };
+for (let r = 0; r < nyv; r++) for (let k = 0; k < nxv; k++) { const i = r * nxv + k;
+  if (r > 0) { relax(i, i - nxv, 1); if (k > 0) relax(i, i - nxv - 1, 1.4142); if (k < nxv - 1) relax(i, i - nxv + 1, 1.4142); } if (k > 0) relax(i, i - 1, 1); }
+for (let r = nyv - 1; r >= 0; r--) for (let k = nxv - 1; k >= 0; k--) { const i = r * nxv + k;
+  if (r < nyv - 1) { relax(i, i + nxv, 1); if (k > 0) relax(i, i + nxv - 1, 1.4142); if (k < nxv - 1) relax(i, i + nxv + 1, 1.4142); } if (k < nxv - 1) relax(i, i + 1, 1); }
+let zaad = 20261125 >>> 0;
+const rng = () => (zaad = (zaad * 1664525 + 1013904223) >>> 0) / 4294967296;
+const celM = T.cel;
+const naarPunt = (x, y) => { let m = Infinity; for (const p of punten) { const d = Math.hypot(p.RD_x - x, p.RD_y - y); if (d < m) m = d; } return m; };
+// Zones uit de luchtfoto en de veldkennis (coordinaten in RD). Dit stuurt alleen
+// hoe het beeld begroeid is, niet de bodemdata. Roze = meer bos, blauw =
+// dekzandrug (open), geel = meer heide.
+const inVak = (x, y, x1, x2, y1, y2) => x >= x1 && x <= x2 && y >= y1 && y <= y2;
+const bosVak = (x, y) => x < 159330 || y > 391990 || y < 391672;
+const zandVak = (x, y) => inVak(x, y, 159300, 159545, 391772, 391880);
+const heideVak = (x, y) => inVak(x, y, 159560, 160095, 391882, 391978) || inVak(x, y, 160115, 160360, 391675, 391820);
+// Zachte ruis (kenmerken van ~70 m) voor open plekken in het bos. Het echte
+// bos staat niet overal: rond het ven en in de zandvlakte is het open.
+function ruis(x, y) {
+  const s = 1 / 70, xi = Math.floor(x * s), yi = Math.floor(y * s), xf = x * s - xi, yf = y * s - yi;
+  const hh = (a, b) => { let n = (a * 374761393 + b * 668265263) >>> 0; n = ((n ^ (n >>> 13)) * 1274126177) >>> 0; return (n % 1000) / 1000; };
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hh(xi, yi), b = hh(xi + 1, yi), c = hh(xi, yi + 1), d = hh(xi + 1, yi + 1);
+  return a * (1 - u) * (1 - v) + b * u * (1 - v) + c * (1 - u) * v + d * u * v;
+}
+const pijn = [], struik = [], riet = [];
+for (let r = 0; r < nyv; r += 2) for (let k = 0; k < nxv; k += 2) {
+  const i = r * nxv + k; if (T.water[i]) continue;
+  const [bx, by] = T.rd(r, k);
+  const x = bx + (rng() - 0.5) * celM * 1.6, y = by + (rng() - 0.5) * celM * 1.6;
+  const dw = wDist[i] * celM, dp = naarPunt(x, y), h = T.hoogte(x, y);
+  // Bosdichtheid: open rond het ven (lage dw) en in de open plekken (lage ruis),
+  // daarna bijgestuurd door de zones uit de luchtfoto.
+  let bos = Math.min(1, dw / 130) * (0.15 + 0.85 * ruis(x, y));
+  if (bosVak(x, y)) bos = Math.max(bos, 0.55 + 0.3 * ruis(x, y)); // roze: meer bos
+  if (heideVak(x, y)) bos = Math.min(bos, 0.18);                  // geel: open heide
+  if (zandVak(x, y)) bos = Math.min(bos, 0.05);                   // blauw: open dekzandrug
+  if (dw < celM * 1.6 && dp > 6) { if (rng() < 0.5) riet.push({ x, y, h, s: 0.7 + rng() * 0.6 }); }
+  else if (bos < 0.22) {
+    const kans = zandVak(x, y) ? 0.05 : heideVak(x, y) ? 0.3 : 0.16; // dekzand bijna kaal, heide dicht, anders gras
+    if (dp > 7 && rng() < kans) struik.push({ x, y, h, s: 0.7 + rng() * 0.7 });
+  }
+  else if (dp > 16 && rng() < bos * 0.6) pijn.push({ x, y, h, s: 0.75 + rng() * 0.6, rot: rng() * 6.283 });
+  else if (dp > 10 && rng() < 0.06) struik.push({ x, y, h, s: 0.6 + rng() * 0.5 });
+}
+const veg = new THREE.Group(); scene.add(veg);
+const sjabloon = new THREE.Object3D();
+const kroonGeo = new THREE.ConeGeometry(0.34, 1.25, 7), stamGeo = new THREE.CylinderGeometry(0.05, 0.08, 0.4, 5);
+const struikGeo = new THREE.ConeGeometry(0.22, 0.42, 6), rietGeo = new THREE.ConeGeometry(0.05, 0.75, 4);
+const kroon = new THREE.InstancedMesh(kroonGeo, new THREE.MeshLambertMaterial({ color: '#3f5d34' }), Math.max(1, pijn.length));
+const stam = new THREE.InstancedMesh(stamGeo, new THREE.MeshLambertMaterial({ color: '#5a4632' }), Math.max(1, pijn.length));
+const struikMesh = new THREE.InstancedMesh(struikGeo, new THREE.MeshLambertMaterial({ color: '#8a8a54' }), Math.max(1, struik.length));
+const rietMesh = new THREE.InstancedMesh(rietGeo, new THREE.MeshLambertMaterial({ color: '#b7a56a' }), Math.max(1, riet.length));
+kroon.count = pijn.length; stam.count = pijn.length; struikMesh.count = struik.length; rietMesh.count = riet.length;
+veg.add(stam, kroon, struikMesh, rietMesh);
+function zetVeg() {
+  pijn.forEach((t, n) => { const gy = wy(t.h);
+    sjabloon.rotation.set(0, t.rot, 0); sjabloon.scale.set(t.s, t.s, t.s);
+    sjabloon.position.set(wx(t.x), gy + 0.4 * t.s / 2, wz(t.y)); sjabloon.updateMatrix(); stam.setMatrixAt(n, sjabloon.matrix);
+    sjabloon.position.set(wx(t.x), gy + (0.4 + 1.25 / 2) * t.s, wz(t.y)); sjabloon.updateMatrix(); kroon.setMatrixAt(n, sjabloon.matrix);
+  });
+  sjabloon.rotation.set(0, 0, 0);
+  struik.forEach((t, n) => { sjabloon.scale.set(t.s, t.s, t.s); sjabloon.position.set(wx(t.x), wy(t.h) + 0.42 * t.s / 2, wz(t.y)); sjabloon.updateMatrix(); struikMesh.setMatrixAt(n, sjabloon.matrix); });
+  riet.forEach((t, n) => { sjabloon.scale.set(t.s, t.s, t.s); sjabloon.position.set(wx(t.x), wy(t.h) + 0.75 * t.s / 2, wz(t.y)); sjabloon.updateMatrix(); rietMesh.setMatrixAt(n, sjabloon.matrix); });
+  for (const m of [stam, kroon, struikMesh, rietMesh]) m.instanceMatrix.needsUpdate = true;
+}
+zetVeg();
+
+// --- omgevingsdieren: niet door ons bij een punt gezien ---
+// B: soorten die GBIF in de omgeving kent (2016 tot 2026), op een plek die bij
+// hun leefgebied past. C: naamloze sfeerdieren (vogeltjes, vlinders). De
+// legenda zegt duidelijk dat dit geen eigen puntwaarnemingen zijn.
+const omgeving = [];
+let venPeil = null; const venCellen = [];
+{
+  let bestN = -1, best = -1;
+  T.plassen.forEach((pl, n) => { if ((pl.cellen || 0) > best) { best = pl.cellen || 0; bestN = n; } });
+  if (bestN >= 0) {
+    venPeil = T.plassen[bestN].peil;
+    for (let r = 0; r < T.ny; r++) for (let k = 0; k < T.nx; k++)
+      if (T.water[r * T.nx + k] === bestN + 1) { const [x, y] = T.rd(r, k); venCellen.push([x, y]); }
+  }
+}
+const kiesWater = () => venCellen[Math.floor(rng() * venCellen.length)];
+if (venCellen.length) {
+  for (let j = 0; j < 3; j++) { const [x, y] = kiesWater(); // kuifeend op het ven
+    omgeving.push({ obj: dierSprite('eend-zwem.svg', 1.6, false), type: 'water', x, y, fase: rng() * 6.28, snelheid: 0.04 + rng() * 0.03, straal: 2 + rng() * 2, lift: 0.5, schaal: 1.6 }); }
+  for (let j = 0; j < 2; j++) { const [x, y] = kiesWater(); // libel boven het water
+    omgeving.push({ obj: dierSprite('libel.svg', 0.9, false), type: 'libel', x, y, fase: rng() * 6.28, snelheid: 1.1 + rng() * 0.4, straal: 2, schaal: 0.9 }); }
+}
+// levendbarende hagedis op de droge heide (bij punt 5)
+omgeving.push({ obj: dierSprite('hagedis.svg', 1.1, false), type: 'grond', x: 160020, y: 391945, fase: rng() * 6.28, snelheid: 0.35, straal: 1.4, lift: 0.3, schaal: 1.1 });
+// sfeer: vogeltjes in het bos
+for (let j = 0; j < 4; j++) { const x = 159150 + rng() * 150, y = 391760 + rng() * 200;
+  omgeving.push({ obj: dierSprite('vogeltje.svg', 0.8, false), type: 'vlieg', x, y, fase: rng() * 6.28, snelheid: 0.5 + rng() * 0.3, straal: 2 + rng() * 2, lift: 6 + rng() * 5, schaal: 0.8 }); }
+// sfeer: vlinders boven de open plekken en de heide
+for (let j = 0; j < 4; j++) { const x = 159550 + rng() * 550, y = 391700 + rng() * 260;
+  omgeving.push({ obj: dierSprite('vlinder.svg', 0.7, false), type: 'vlieg', x, y, fase: rng() * 6.28, snelheid: 0.3 + rng() * 0.2, straal: 3 + rng() * 3, lift: 1.5 + rng() * 2, schaal: 0.7 }); }
 
 // --- boorkern (1 eenheid = 13 cm), opgetild boven het geselecteerde punt ---
 const kern = new THREE.Group(); scene.add(kern);
@@ -180,17 +300,27 @@ function maak(tag, attrs = {}, ...kinderen) {
 const leeg = () => maak('span', { class: 'll-leeg', text: 'nog aan te vullen' });
 const veld = v => (v == null || v === '' ? leeg() : String(v));
 const slug = v => String(v).toLowerCase().replace(/[^a-z0-9_-]/g, '-');
-const horizont = l => HORIZONT[l.klasse] || HORIZONT[l.horizont] || HORIZONT.onbekend;
+const horizont = l => HORIZONT[l.horizont] || HORIZONT[l.klasse] || HORIZONT.onbekend;
 const bodem = p => BODEM_KLASSE[p.bodemklasse] || BODEM_KLASSE.onbekend;
 
 const pinnen = punten.map((p, i) => {
   const b = document.createElement('button');
   b.className = 'l3d__pin' + (p.soort === 'wandje' ? ' is-wandje' : '');
   b.textContent = p.punt; b.setAttribute('aria-label', `Punt ${p.punt}`);
-  b.onclick = () => { stopWandel(); kies(i); };
+  b.onclick = () => { stopWandel(); kies(i, true); };
   stage.appendChild(b); return b;
 });
-function kies(i) {
+// Schuif de camera mee naar een punt: houd kijkrichting en afstand, verplaats
+// alleen het middelpunt zodat de boorkern van het punt in beeld komt.
+function richtOp(p) {
+  const top = kern.userData.top || 5;
+  const doel = new THREE.Vector3(wx(p.RD_x), wy(T.hoogte(p.RD_x, p.RD_y)) + top * 0.5 + 1, wz(p.RD_y));
+  camera.position.add(doel.clone().sub(controls.target));
+  controls.target.copy(doel);
+  controls.update();
+}
+
+function kies(i, volg = false) {
   huidig = i; const p = punten[i];
   pinnen.forEach((b, j) => b.setAttribute('aria-pressed', j === i));
 
@@ -203,13 +333,13 @@ function kies(i) {
       return maak('li', {}, kleur, tekst);
     }));
     lagen = maak('div', {}, lijst,
-      maak('p', { class: 'l3d__bron', text: 'Grenzen bij benadering (foto podzolwandje, 25 november 2026).' }));
+      maak('p', { class: 'l3d__bron', text: 'Grenzen bij benadering, afgelezen van de boorfoto\'s (25 november 2026).' }));
   } else {
     const kleur = maak('i');
     Object.assign(kleur.style, { display: 'inline-block', width: '14px', height: '14px', borderRadius: '2px', verticalAlign: 'middle', marginRight: '6px', background: bodem(p)[1] });
     lagen = maak('div', {},
       maak('p', {}, kleur, `Kolom gekleurd naar bodemtype: ${bodem(p)[0]}.`),
-      maak('p', { class: 'll-leeg', text: 'Laagdieptes zijn per boring niet gemeten. Alleen bij het podzolwandje P zijn de lagen uitgewerkt.' }));
+      maak('p', { class: 'll-leeg', text: 'Voor deze boring zijn nog geen lagen uitgewerkt.' }));
   }
   const waterTekst = p.water_cm_onder_maaiveld != null
     ? `${p.water_cm_onder_maaiveld} cm onder maaiveld (${fmt(p.water_m_NAP)} m NAP)`
@@ -218,8 +348,8 @@ function kies(i) {
 
   const vorig = maak('button', { class: 'l3d__knop', type: 'button', text: '← Vorig' });
   const volgend = maak('button', { class: 'l3d__knop', type: 'button', text: 'Volgend →' });
-  vorig.onclick = () => { stopWandel(); kies((huidig + punten.length - 1) % punten.length); };
-  volgend.onclick = () => { stopWandel(); kies((huidig + 1) % punten.length); };
+  vorig.onclick = () => { stopWandel(); kies((huidig + punten.length - 1) % punten.length, true); };
+  volgend.onclick = () => { stopWandel(); kies((huidig + 1) % punten.length, true); };
   const link = maak('a', { text: 'Alles over dit punt in het overzicht' });
   link.href = `${overzichtUrl}#punt-${encodeURIComponent(slug(p.punt))}`;
 
@@ -229,7 +359,6 @@ function kies(i) {
   rij('Bodemkaart', p.bodemkaart);
   rij('Landschap', p.landschap);
   rij('Natuurtype', p.natuurtype);
-  rij('Grondwatertrap', p.grondwatertrap);
   rij('Water', waterTekst);
   if (p.boordiepte_cm) rij('Geboorde diepte', `tot ${p.boordiepte_cm} cm`);
   rij('Begroeiing', p.begroeiing);
@@ -245,6 +374,7 @@ function kies(i) {
     maak('p', { class: 'l3d__bron' }, link),
   );
   bouwKern(p);
+  if (volg && !wandelt) richtOp(p);
 }
 
 // --- camera ---
@@ -264,16 +394,36 @@ function pas(az, el) {
 const overzicht = () => { const smal = stage.clientWidth / stage.clientHeight < 1.1; pas(smal ? -0.35 : -0.55, smal ? 0.75 : 0.6); };
 
 const pad = route(punten, T, 5).monsters;
-let wandelt = false, wandelStart = 0;
+let wandelt = false, wandelF = 0, wandelDuur = 28; // wandelF: voortgang 0..1; wandelDuur: seconden voor de hele lijn
 const wandelKnop = document.getElementById('l3d-wandel');
 function stopWandel() { wandelt = false; wandelKnop.setAttribute('aria-pressed', 'false'); wandelKnop.textContent = 'Wandel de lijn'; controls.enabled = true; }
 wandelKnop.onclick = () => {
   if (wandelt) return stopWandel();
-  wandelt = true; wandelStart = performance.now(); controls.enabled = false;
+  wandelt = true; wandelF = 0; controls.enabled = false; zetEx(6); // normale hoogte tijdens het lopen
   wandelKnop.setAttribute('aria-pressed', 'true'); wandelKnop.textContent = 'Stop de wandeling'; kies(0);
 };
-document.getElementById('l3d-overzicht').onclick = () => { stopWandel(); overzicht(); };
-document.getElementById('l3d-zij').onclick = () => { stopWandel(); pas(0, 0.06); };
+document.getElementById('l3d-overzicht').onclick = () => { stopWandel(); zetEx(6); overzicht(); };
+
+// --- volledig scherm ---
+const volKnop = document.getElementById('l3d-vol');
+const beeld = stage.closest('.l3d__beeld');
+const volActief = () => document.fullscreenElement || document.webkitFullscreenElement;
+if (!(beeld.requestFullscreen || beeld.webkitRequestFullscreen)) {
+  volKnop.hidden = true;
+} else {
+  volKnop.onclick = () => {
+    if (volActief()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else (beeld.requestFullscreen || beeld.webkitRequestFullscreen).call(beeld);
+  };
+  const volWissel = () => {
+    const aan = !!volActief();
+    volKnop.setAttribute('aria-pressed', aan);
+    volKnop.textContent = aan ? 'Verlaat volledig scherm' : 'Volledig scherm';
+    formaat(); overzicht();
+  };
+  document.addEventListener('fullscreenchange', volWissel);
+  document.addEventListener('webkitfullscreenchange', volWissel);
+}
 
 // --- regen ---
 const regenKnop = document.getElementById('l3d-regen');
@@ -284,9 +434,13 @@ const regen = new THREE.LineSegments(regenGeo, new THREE.LineBasicMaterial({ col
 regen.visible = false; regen.frustumCulled = false; scene.add(regen);
 regenKnop.onclick = () => { regen.visible = !regen.visible; regenKnop.setAttribute('aria-pressed', regen.visible); };
 
-// --- hoogteschuif ---
-const schuif = document.getElementById('l3d-hoogte'), schuifUit = document.getElementById('l3d-hoogte-uit');
-schuif.oninput = () => { ex = +schuif.value; schuifUit.textContent = ex === 1 ? 'ware hoogte' : `${ex}× overdreven`; zetHoogte(); };
+// De hoogte staat vast op 6x overdreven.
+function zetEx(waarde) { ex = waarde; zetHoogte(); zetVeg(); }
+
+// --- wandelsnelheid ---
+const tempoSchuif = document.getElementById('l3d-tempo'), tempoUit = document.getElementById('l3d-tempo-uit');
+const zetTempo = () => { wandelDuur = 56 / +tempoSchuif.value; tempoUit.textContent = `~${Math.round(wandelDuur)} s`; };
+tempoSchuif.oninput = zetTempo; zetTempo();
 
 // --- formaat ---
 function formaat() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
@@ -305,14 +459,18 @@ let laatst = performance.now();
 renderer.setAnimationLoop(nu => {
   const dt = Math.min((nu - laatst) / 1000, 0.05); laatst = nu;
   if (wandelt) {
-    const f = Math.min(1, (nu - wandelStart) / 1000 / 28);
+    wandelF = Math.min(1, wandelF + dt / wandelDuur); // tempo volgt de wandelsnelheid-schuif
+    const f = wandelF;
     const i = Math.min(pad.length - 1, Math.floor(f * (pad.length - 1)));
     const s = pad[i], d = pad[Math.min(pad.length - 1, i + 6)];
     let dichtst = 0; punten.forEach((p, j) => { if (Math.hypot(p.RD_x - s.x, p.RD_y - s.y) < Math.hypot(punten[dichtst].RD_x - s.x, punten[dichtst].RD_y - s.y)) dichtst = j; });
     if (dichtst !== huidig) kies(dichtst);
     const hs = s.water ? s.water.peil : s.h;
-    camera.position.set(wx(s.x) - 6, wy(hs) + 7, wz(s.y) + 14);
-    controls.target.set(wx(d.x), wy(T.hoogte(d.x, d.y)), wz(d.y)); camera.lookAt(controls.target);
+    // Verder terug en hoger naarmate de boorkern bij het punt hoger is, zodat
+    // de hele tube in beeld blijft tijdens het lopen (diepe boringen zijn lang).
+    const topH = kern.userData.top || 5;
+    camera.position.set(wx(s.x) - 9, wy(hs) + 12 + topH * 0.55, wz(s.y) + 24 + topH);
+    controls.target.set(wx(d.x), wy(T.hoogte(d.x, d.y)) + 4 + topH * 0.3, wz(d.y)); camera.lookAt(controls.target);
     if (f >= 1) stopWandel();
   } else controls.update();
 
@@ -332,8 +490,34 @@ renderer.setAnimationLoop(nu => {
   kern.scale.y = Math.max(0.01, kernT);
 
   for (const d of dieren) {
-    const bob = Math.sin(nu / 1000 * 1.5 + d.fase) * 0.18;
-    d.obj.position.set(wx(d.p.RD_x), wy(T.hoogte(d.p.RD_x, d.p.RD_y)) + d.lift + bob, wz(d.p.RD_y));
+    const a = d.fase + nu / 1000 * d.snelheid;
+    const x = d.bx + Math.cos(a) * d.rx, y = d.by + Math.sin(a * 1.3) * d.ry; // langzaam rondwandelen
+    const vx = -Math.sin(a) * d.rx;                                            // loopt het naar links of rechts?
+    d.obj.scale.x = (vx < 0 ? -1 : 1) * d.schaal;                              // silhouet draait mee met de looprichting
+    d.obj.position.set(wx(x), wy(T.hoogte(x, y)) + d.lift + Math.sin(nu / 1000 * 2.4 + d.fase) * 0.05, wz(y));
+  }
+  for (const v of vogels) {
+    const a = v.fase + nu / 1000 * v.snelheid;
+    v.obj.position.set(v.cx + Math.cos(a) * v.straal, wy(v.baseH) + v.lift + Math.sin(nu / 1000 * 0.6 + v.fase) * 0.9, v.cz + Math.sin(a) * v.straal * 0.7);
+  }
+  for (const o of omgeving) {
+    const t = nu / 1000, a = o.fase + t * o.snelheid;
+    const x = o.x + Math.cos(a) * o.straal;
+    if (o.type === 'water') {
+      const y = o.y + Math.sin(a) * o.straal;
+      o.obj.scale.x = (Math.sin(a) < 0 ? -1 : 1) * o.schaal;
+      o.obj.position.set(wx(x), wy(venPeil) + o.lift + Math.sin(t * 1.4 + o.fase) * 0.04, wz(y));
+    } else if (o.type === 'libel') {
+      const y = o.y + Math.sin(a * 1.7) * o.straal;
+      o.obj.position.set(wx(x), wy(venPeil) + 1.2 + Math.sin(t * 3 + o.fase) * 0.3, wz(y));
+    } else if (o.type === 'grond') {
+      const y = o.y + Math.sin(a * 2) * o.straal;
+      o.obj.scale.x = (Math.sin(a) < 0 ? -1 : 1) * o.schaal;
+      o.obj.position.set(wx(x), wy(T.hoogte(x, y)) + o.lift, wz(y));
+    } else { // vlieg: vogeltje of vlinder
+      const y = o.y + Math.sin(a * 1.3) * o.straal;
+      o.obj.position.set(wx(x), wy(T.hoogte(o.x, o.y)) + o.lift + Math.sin(t * 2 + o.fase) * 0.5, wz(y));
+    }
   }
 
   punten.forEach((q, i) => {

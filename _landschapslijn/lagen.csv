@@ -1,5 +1,21 @@
 punt;van_cm;tot_cm;horizont;grondsoort;kleur;notitie
+1;0;33;A;zand;grijsbruin;humeuze bovengrond met wortels
+1;33;58;Bh;zand;zwart;donkere humusinspoeling, grens bij benadering
+1;58;184;C;dekzand;geelbruin;moedermateriaal, dieper ijzerkleurig
+2;0;33;A;zand;grijsbruin;humeuze bovengrond, vergelijkbaar met boring 1
+2;33;58;Bh;zand;zwart;donkere humusinspoeling, grens bij benadering
+2;58;184;C;dekzand;geelbruin;moedermateriaal
+3;0;30;A;stuifzand;donkerbruin;dun humeus laagje bovenop
+3;30;160;C;stuifzand;geel met donkere en roestbruine banden;telkens opnieuw verstoven zand
+3;160;247;C;dekzand;geel;schoon geel dekzand (moedermateriaal)
+4;0;55;nat;zand;zwart;nat en humusrijk
+4;55;158;gley;zand;bruin met roest;nat en ijzerrijk, geen schoon dekzand bereikt (water)
+5;0;50;A;zand;zwartbruin;humusrijke bovengrond met mos en strooisel
+5;50;98;C;dekzand;geel;geel dekzand (moedermateriaal)
+6;0;55;A;zand;bruin;humeuze bovengrond
+6;55;182;gley;zand;zwartbruin met roest;nat, humusrijk en ijzerrijk, geen schoon dekzand bereikt
+7;0;55;nat;zand;zwartbruin;nat en humusrijk
+7;55;144;gley;zand;bruin met roest;zeer nat en moerig, geen schoon dekzand bereikt (water)
 P;0;40;E;zand;grijsbruin tot grijs;ijzer en humus naar beneden uitgespoeld
-P;40;44;Bh;zand;donkerbruin tot zwart;humusinspoeling
-P;44;60;Bs;zand;oranje tot roestbruin;ijzerinspoeling
+P;40;60;Bh;zand;donkerbruin tot zwart;donkerste laag, ligt direct op het moedermateriaal
 P;60;75;C;dekzand;geel;moedermateriaal, dieper niet uitgegraven

@@ -1,5 +1,5 @@
 // Overzichtspagina landschapslijn: kaart en hoogteprofiel uit de echte data.
-import { laadTerrein, route, fmt } from './landschapslijn-terrein.js';
+import { laadTerrein, route, fmt, HORIZONT } from './landschapslijn-terrein.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const el = (tag, attrs = {}, parent) => {
@@ -120,16 +120,84 @@ function profiel(houder, t, punten) {
   houder.replaceChildren(svg);
 }
 
+// Bodemprofiel: zijaanzicht langs de lijn met per boring de lagen onder het
+// maaiveld. Dieptes uit lagen.csv, maaiveld en water in m NAP, grenzen bij
+// benadering (zie lagen.csv).
+function bodemprofiel(houder, t, punten) {
+  if (!houder) return;
+  const { monsters, knopen, lengte } = route(punten, t);
+  const metLagen = knopen.filter(q => q.punt.lagen && q.punt.lagen.length);
+  if (!metLagen.length) { houder.replaceChildren(); return; }
+  const W = 720, Hh = 340, m = { l: 52, r: 16, t: 34, b: 44 };
+  const opp = monsters.filter(s => s.h != null).map(s => s.h)
+    .concat(punten.map(p => p.hoogte_AHN_m_NAP)).filter(v => v != null);
+  const onder = metLagen.map(q => q.punt.hoogte_AHN_m_NAP - Math.max(...q.punt.lagen.map(l => l.tot_cm)) / 100);
+  const ylo = Math.floor(Math.min(...onder, ...opp) * 2) / 2 - 0.3;
+  const yhi = Math.ceil(Math.max(...opp) * 2) / 2 + 0.4;
+  const X = d => m.l + (d / lengte) * (W - m.l - m.r);
+  const Y = v => m.t + (1 - (v - ylo) / (yhi - ylo)) * (Hh - m.t - m.b);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${Hh}`, role: 'img', 'aria-label': 'Bodemprofiel langs de lijn: per boring de lagen onder het maaiveld' });
+
+  const as = el('g', { class: 'll-profiel__as' }, svg);
+  for (let v = Math.ceil(ylo * 2) / 2; v <= yhi; v += 0.5) {
+    el('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v) }, as);
+    tekst(as, m.l - 6, Y(v) + 4, fmt(v, 1), { 'text-anchor': 'end' });
+  }
+  for (let d = 0; d <= lengte; d += 200) tekst(as, X(d), Hh - m.b + 18, `${d}`, { 'text-anchor': 'middle' });
+  tekst(as, m.l, 16, 'm NAP', { 'text-anchor': 'start' });
+  tekst(as, W - m.r, Hh - 6, 'afstand langs de route (m)', { 'text-anchor': 'end' });
+
+  // maaiveldlijn, onderbroken bij open water
+  let stuk = [];
+  const sluit = () => {
+    if (stuk.length > 1) el('polyline', { points: stuk.map(s => `${X(s.afstand)},${Y(s.h)}`).join(' '), class: 'll-bodem__maaiveld' }, svg);
+    stuk = [];
+  };
+  for (const s of monsters) { if (s.h == null) sluit(); else stuk.push(s); }
+  sluit();
+
+  // kolommen per boring; punten die dicht bij elkaar liggen (4 en 5, 6 en 7)
+  // worden iets uit elkaar geschoven zodat de kolommen elkaar niet bedekken.
+  const bw = 14;
+  const kolommen = metLagen.map(q => ({ p: q.punt, x: X(q.afstand) })).sort((a, b) => a.x - b.x);
+  const gap = bw + 4;
+  for (let i = 1; i < kolommen.length; i++) {
+    if (kolommen[i].x - kolommen[i - 1].x < gap) kolommen[i].x = kolommen[i - 1].x + gap;
+  }
+  const over = kolommen.at(-1).x - (W - m.r - bw / 2);
+  if (over > 0) for (const c of kolommen) c.x = Math.max(m.l + bw / 2, c.x - over);
+  for (const { p, x } of kolommen) {
+    const surf = p.hoogte_AHN_m_NAP;
+    const g = el('g', { class: 'll-bodem__kolom' }, svg);
+    for (const l of p.lagen) {
+      const yT = Y(surf - l.van_cm / 100), yB = Y(surf - l.tot_cm / 100);
+      const hz = HORIZONT[l.horizont] || HORIZONT[l.klasse] || HORIZONT.onbekend;
+      const r = el('rect', { x: x - bw / 2, y: yT, width: bw, height: Math.max(0.6, yB - yT), fill: hz[1] }, g);
+      el('title', {}, r).textContent = `${l.van_cm} tot ${l.tot_cm} cm: ${hz[0]}`;
+    }
+    if (p.water_m_NAP != null) {
+      el('line', { x1: x - bw / 2 - 3, x2: x + bw / 2 + 3, y1: Y(p.water_m_NAP), y2: Y(p.water_m_NAP), class: 'll-bodem__water' }, svg);
+    }
+    tekst(svg, x, Y(surf) - 8, p.punt, { 'text-anchor': 'middle', class: 'll-bodem__label' });
+  }
+  houder.replaceChildren(svg);
+}
+
 async function start() {
   const data = JSON.parse(document.getElementById('ll-data').textContent);
   const k = document.getElementById('ll-kaart'), p = document.getElementById('ll-profiel');
+  let t;
   try {
-    const t = await laadTerrein(k.dataset.terrein);
-    kaart(k, t, data.punten);
-    profiel(p, t, data.punten);
+    t = await laadTerrein(k.dataset.terrein);
   } catch (e) {
     k.textContent = 'De kaart kon niet laden.';
-    console.error(e);
+    console.error('landschapslijn: terrein laden mislukt', e);
+    return;
   }
+  // Elk onderdeel apart, zodat een fout in het ene het andere niet wist.
+  const teken = (naam, fn) => { try { fn(); } catch (e) { console.error(`landschapslijn: ${naam} mislukt`, e); } };
+  teken('kaart', () => kaart(k, t, data.punten));
+  teken('hoogteprofiel', () => profiel(p, t, data.punten));
+  teken('bodemprofiel', () => bodemprofiel(document.getElementById('ll-bodemprofiel'), t, data.punten));
 }
 start();

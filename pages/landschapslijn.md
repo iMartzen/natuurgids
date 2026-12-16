@@ -27,6 +27,15 @@ De lijn loopt van punt {{ ll.lijn.van | escape }} in het westen naar punt {{ ll.
   <figcaption>Het echte terrein langs de route van punt naar punt, met de gemeten waterstanden. De hoogte is sterk overdreven: tussen het hoogste en het laagste boorpunt zit maar 1,21 meter.</figcaption>
 </figure>
 
+## Bodemprofiel langs de lijn
+
+Hieronder staan alle boringen naast elkaar, met de lagen onder het maaiveld. Zo zie je in één beeld hoe het van west naar oost van hoog en droog naar laag en nat gaat. De grenzen zijn bij benadering, afgelezen van de boorfoto's. De kleuren horen bij de bodemlagen; dezelfde kleuren zie je in de 3D.
+
+<figure class="ll-figuur">
+  <div id="ll-bodemprofiel" class="ll-profiel"></div>
+  <figcaption>De boringen op hun plek langs de lijn. De blauwe streep is het gemeten water in het boorgat (punt 4 en 7). Bij de natte punten stopten we op het water en bereikten we het gele dekzand niet. De hoogte is sterk overdreven.</figcaption>
+</figure>
+
 ## Per punt
 
 Van west naar oost. De afstand is gemeten langs de rechte lijn van punt {{ ll.lijn.van | escape }} naar punt {{ ll.lijn.tot | escape }}.
@@ -42,13 +51,18 @@ Van west naar oost. De afstand is gemeten langs de rechte lijn van punt {{ ll.li
       </div>
     </header>
     <div class="ll-punt__body">
-      <div class="ll-kern" aria-label="Bodemlagen tot 120 cm">
+      {% comment %}Diepteschaal per boring: tot de diepste laag of het water, naar boven op 10 cm. In de template berekend zodat het niet van de plugin afhangt.{% endcomment %}
+      {% assign diep = p.lagen | map: 'tot_cm' | sort | last %}
+      {% unless diep %}{% assign diep = 120 %}{% endunless %}
+      {% if p.water_cm_onder_maaiveld and p.water_cm_onder_maaiveld > diep %}{% assign diep = p.water_cm_onder_maaiveld %}{% endif %}
+      {% assign diep = diep | plus: 9 | divided_by: 10 | times: 10 %}
+      <div class="ll-kern" aria-label="Bodemlagen tot {{ diep }} cm">
         {% for l in p.lagen %}
-        <div class="ll-kern__laag ll-kern__laag--{{ l.klasse | default: 'onbekend' }}" style="top: {{ l.van_cm | divided_by: 1.2 }}%; height: {{ l.tot_cm | minus: l.van_cm | divided_by: 1.2 }}%;" title="{{ l.van_cm }} tot {{ l.tot_cm }} cm: {{ l.horizont | escape }} {{ l.grondsoort | escape }}"></div>
+        <div class="ll-kern__laag ll-kern__laag--{{ l.horizont | default: 'onbekend' }}" style="top: {{ l.van_cm | times: 100.0 | divided_by: diep }}%; height: {{ l.tot_cm | minus: l.van_cm | times: 100.0 | divided_by: diep }}%;" title="{{ l.van_cm }} tot {{ l.tot_cm }} cm: {{ l.horizont | escape }} {{ l.grondsoort | escape }}"></div>
         {% endfor %}
         {% if p.lagen.size == 0 %}{% if p.bodemklasse %}<div class="ll-kern__type ll-kern__type--{{ p.bodemklasse | slugify }}" title="{{ p.bodemtype | escape }}"></div>{% else %}<span class="ll-kern__leeg">nog geen lagen</span>{% endif %}{% endif %}
-        {% if p.water_cm_onder_maaiveld %}<div class="ll-kern__water" style="top: {{ p.water_cm_onder_maaiveld | divided_by: 1.2 }}%;"><span>water {{ p.water_cm_onder_maaiveld }} cm</span></div>{% endif %}
-        <span class="ll-kern__schaal ll-kern__schaal--0">0</span><span class="ll-kern__schaal ll-kern__schaal--120">120 cm</span>
+        {% if p.water_cm_onder_maaiveld %}<div class="ll-kern__water" style="top: {{ p.water_cm_onder_maaiveld | times: 100.0 | divided_by: diep }}%;"><span>water {{ p.water_cm_onder_maaiveld }} cm</span></div>{% endif %}
+        <span class="ll-kern__schaal ll-kern__schaal--0">0</span><span class="ll-kern__schaal ll-kern__schaal--onder">{{ diep }} cm</span>
       </div>
       <dl class="ll-punt__gegevens">
         {% if p.lagen.size > 0 %}
@@ -80,9 +94,9 @@ Van west naar oost. De afstand is gemeten langs de rechte lijn van punt {{ ll.li
 
 ## Van hoog en droog naar laag en nat
 
-De grote lijn is eenvoudig: in het westen ligt het hoog en droog, bij het ven ligt het laag en nat. En overal is het zand. In elke boring zagen we het **moedermateriaal** (de C-horizont), en nergens vonden we **leem**.
+De grote lijn is eenvoudig: in het westen ligt het hoog en droog, bij het ven ligt het laag en nat. En overal is het zand; nergens vonden we **leem**. In de drogere boringen kwamen we tot het **moedermateriaal** (de C-horizont). Bij de natte punten 4, 6 en 7 kwamen we niet zo diep: daar stond het water in de weg.
 
-Op de hoge punten 1, 2, 3 en 5 vonden we **podzol** en **duinvaaggrond**, bodems die door heide en stuifzand zijn gemaakt. In de laagte bij punt 4 en 7 vonden we **humus op donker zand**, met water op 60 cm. Punt 6 is soms nat. Hoogte alleen verklaart het niet: punt 6 ligt even hoog als punt 1 en 2, ongeveer 15,7 m NAP.
+Op de hoge punten vonden we **podzol** (punt 1 en 2) en **duinvaaggrond**, stuifzand (punt 3 en 5), bodems die door heide en stuifzand zijn gemaakt. In de laagte bij punt 4 en 7 vonden we **humus op donker zand**, met water op 60 cm. Punt 6 is soms nat. Hoogte alleen verklaart het niet: punt 6 ligt even hoog als punt 1 en 2, ongeveer 15,7 m NAP.
 
 **De natte plek.** De laagte bij het ven is een kuil waar het water niet wegzakt, maar dicht onder de grond blijft staan. De wind blies hier in de ijstijd zand weg en liet die kuil achter: een uitblazingskom. De geomorfologische kaart bevestigt het: bij punt 4 en 5 staat de code N51, uitblazingskom. De andere punten liggen op landduinen (L54). Het natuurpadboekje van 1985 zegt dat het ven alleen regenwater krijgt en dat de bodem geen water doorlaat; dat hebben wij zelf niet vastgesteld.
 
@@ -94,26 +108,26 @@ Op de hoge punten 1, 2, 3 en 5 vonden we **podzol** en **duinvaaggrond**, bodems
   <li><span class="ll-swatch" style="background:#39291b"></span><strong>Humus op donker zand</strong>, natte plek: punt 4, 6 en 7</li>
 </ul>
 
-**Podzol.** Vier lagen van boven naar onder: strooisel (mos en heide), een lichtgrijze uitspoelingslaag (loodzand), een donkerbruine tot zwarte inspoelingslaag en daaronder geel dekzand uit de ijstijd. Zo werkt het: de regen zet thee van de heide. Het zure water neemt ijzer en humus mee naar beneden. Bovenin blijft bleek zand achter, lager zetten ijzer en humus zich weer af. Op het podzolwandje P konden we deze lagen meten (grenzen bij benadering): uitspoeling tot ongeveer 40 cm, daaronder een dunne humusinspoeling, dan ijzerinspoeling tot ongeveer 60 cm, en daaronder geel dekzand.
+**Podzol.** Vier lagen van boven naar onder: strooisel (mos en heide), een lichtgrijze uitspoelingslaag (loodzand), een donkerbruine tot zwarte inspoelingslaag en daaronder geel dekzand uit de ijstijd. Zo werkt het: de regen zet thee van de heide. Het zure water neemt ijzer en humus mee naar beneden. Bovenin blijft bleek zand achter, lager zetten ijzer en humus zich weer af. Op het podzolwandje P konden we deze lagen meten (grenzen bij benadering): uitspoeling tot ongeveer 40 cm, daaronder de donkere inspoelingslaag tot ongeveer 60 cm, die direct op het gele dekzand ligt.
 
 **Duinvaaggrond.** Stuifzand dat steeds opnieuw verstoof. Er zijn bijna geen lagen: een dun humuslaagje op zand. Telkens als het zand weer ging stuiven, begon de bodem opnieuw.
 
 **Humus op donker zand.** Dit vonden we in de natte plek. We geven het geen vaste naam, want we vonden geen veen en geen leem. Het is donker, humusrijk zand met water op 60 cm.
 
-Bekijk de lijn [in 3D]({{ '/adoptiegebied/landschapslijn/3d/' | relative_url }}): de boorkolommen zijn gekleurd naar bodemtype en bij het podzolwandje P zie je de echte lagen.
+Bekijk de lijn [in 3D]({{ '/adoptiegebied/landschapslijn/3d/' | relative_url }}): de boorkolommen tonen per boring de lagen die we van de boorfoto's aflazen. De grenzen zijn bij benadering, want de boorkernen raken door het boren wat door elkaar. Bij het podzolwandje P zijn de lagen het scherpst.
 
 **Kaart en veld naast elkaar.** De bodemkaart en de geomorfologische kaart geven per punt dit beeld. De bodemkaart kent aan het ven zelf geen bodemtype toe, daar staat water. Let op punt P: de kaart verwacht duinvaaggrond, maar in het wandje zagen we een duidelijke podzol.
 
-| Punt | Veld (wat we zagen) | Bodemkaart | Grondwatertrap | Geomorfologie |
-| --- | --- | --- | --- | --- |
-| 1 | Podzol | Hn21 veldpodzol | VIId, droog | Landduinen (L54) |
-| 2 | Podzol | Hn21 veldpodzol | VIId, droog | Landduinen (L54) |
-| 3 | Duinvaaggrond | Zd21 duinvaaggrond | VIIId, zeer droog | Landduinen (L54) |
-| P | Veldpodzol (wandje) | Zd21 duinvaaggrond | VIIId, zeer droog | Landduinen (L54) |
-| 4 | Humus op donker zand, nat | Water, bodem en oever ven | VIId, droog | Uitblazingskom (N51) |
-| 5 | Duinvaaggrond | Zd21 duinvaaggrond | VIId, droog | Uitblazingskom (N51) |
-| 6 | Humus op donker zand, nat | Zd21 duinvaaggrond | VIId, droog | Landduinen (L54) |
-| 7 | Humus op donker zand, nat | Zd21 duinvaaggrond | VIId, droog | Landduinen (L54) |
+| Punt | Veld (wat we zagen) | Bodemkaart | Geomorfologie |
+| --- | --- | --- | --- |
+| 1 | Podzol | Hn21 veldpodzol | Landduinen (L54) |
+| 2 | Podzol | Hn21 veldpodzol | Landduinen (L54) |
+| 3 | Duinvaaggrond | Zd21 duinvaaggrond | Landduinen (L54) |
+| P | Veldpodzol (wandje) | Zd21 duinvaaggrond | Landduinen (L54) |
+| 4 | Humus op donker zand, nat | Water, bodem en oever ven | Uitblazingskom (N51) |
+| 5 | Duinvaaggrond | Zd21 duinvaaggrond | Uitblazingskom (N51) |
+| 6 | Humus op donker zand, nat | Zd21 duinvaaggrond | Landduinen (L54) |
+| 7 | Humus op donker zand, nat | Zd21 duinvaaggrond | Landduinen (L54) |
 
 Bron: eigen kaartonderzoek van de groep (BRO Bodemkaart, geomorfologische kaart en grondwatertrappen).
 

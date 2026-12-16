@@ -112,6 +112,8 @@ export const HORIZONT = {
   Bh: ['Humusinspoeling (Bh)', '#2b1d12'],
   Bs: ['IJzerinspoeling (Bs)', '#b4652a'],
   C: ['Moedermateriaal (C)', '#d9b566'],
+  nat: ['Natte, humusrijke laag', '#2f2214'],
+  gley: ['Natte laag met roest (gley)', '#6f4a2a'],
   veen: ['Veen', '#2a2119'],
   onbekend: ['Laag', '#9a958a'],
 };

@@ -20,23 +20,23 @@ csp: "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-9i4
     <div class="l3d__bediening">
       <button class="l3d__knop" id="l3d-wandel" aria-pressed="false">Wandel de lijn</button>
       <button class="l3d__knop" id="l3d-overzicht">Overzicht</button>
-      <button class="l3d__knop" id="l3d-zij">Dwarsprofiel</button>
       <button class="l3d__knop" id="l3d-regen" aria-pressed="false">Regen</button>
-      <label class="l3d__schuif">Hoogte
-        <input id="l3d-hoogte" type="range" min="1" max="20" step="1" value="8">
-        <output id="l3d-hoogte-uit">8× overdreven</output>
+      <button class="l3d__knop" id="l3d-vol" aria-pressed="false">Volledig scherm</button>
+      <label class="l3d__schuif">Wandelsnelheid
+        <input id="l3d-tempo" type="range" min="1" max="6" step="1" value="2">
+        <output id="l3d-tempo-uit">~28 s</output>
       </label>
     </div>
     <ul class="l3d__legenda">
       <li><i class="l3d__kleur l3d__kleur--water"></i>Open water. Het peil is geschat uit de oevers; de diepte is niet gemeten.</li>
-      <li><i class="l3d__kleur l3d__kleur--podzol"></i>Boring met podzol (punt 1 en 2).</li>
-      <li><i class="l3d__kleur l3d__kleur--duinvaaggrond"></i>Boring met duinvaaggrond, stuifzand (punt 3 en 5).</li>
-      <li><i class="l3d__kleur l3d__kleur--humus-nat"></i>Boring met humus op donker zand, natte plek (punt 4, 6 en 7).</li>
+      <li><i class="l3d__kleur l3d__kleur--a"></i>Humeuze bovengrond (A).</li>
+      <li><i class="l3d__kleur l3d__kleur--e"></i>Uitspoelingslaag, loodzand (E): bij het podzolwandje P.</li>
+      <li><i class="l3d__kleur l3d__kleur--bh"></i>Donkere humusinspoeling (Bh), de podzollaag (punt 1, 2 en P).</li>
+      <li><i class="l3d__kleur l3d__kleur--c"></i>Geel dekzand, het moedermateriaal (C).</li>
+      <li><i class="l3d__kleur l3d__kleur--nat"></i>Natte, humusrijke laag bij het ven (punt 4 en 7).</li>
+      <li><i class="l3d__kleur l3d__kleur--gley"></i>Natte laag met roest; hier bereikten we geen schoon dekzand (punt 4, 6 en 7).</li>
       <li><i class="l3d__kleur l3d__kleur--meetwater"></i>Blauwe ring: gemeten water in het boorgat (punt 4 en 7).</li>
-      <li><span class="l3d__dier">🦅 🦌 🐇</span>Zwevend diertje: wat we zelf bij dat punt zagen (buizerd bij 3, spoor van een ree bij 4, keutels van een haas bij 6 en 7).</li>
     </ul>
-    <p class="l3d__uitleg">De boorkolommen zijn gekleurd naar bodemtype. De laagdieptes zijn per boring niet gemeten. Alleen bij het <strong>podzolwandje P</strong> zijn de lagen uitgewerkt: strooisel, uitspoelingslaag (E), humusinspoeling (Bh), ijzerinspoeling (Bs) en daaronder geel dekzand (C). De grenzen zijn bij benadering.</p>
-    <p class="l3d__uitleg"><strong>Natte plek:</strong> een laagte waar het water niet wegzakt maar dicht onder de grond blijft staan. Bij punt 4 en 7 stond water op 60 cm. De wind blies hier in de ijstijd zand weg en liet een kuil achter, een uitblazingskom.</p>
   </section>
 
   <aside id="l3d-kaartje" class="l3d__kaartje" aria-live="polite"></aside>
@@ -44,4 +44,4 @@ csp: "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-9i4
 
 <script type="application/json" id="ll-data">{{ site.data.landschapslijn | jsonify | replace: '<', '\u003c' }}</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js":"sha384-61S/Nu32S3E5+n+KpCOTb2eRYps6fVKm+9Gz1QBvSePFthb46f063Aa/qe/lykFZ","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js":"sha384-qlO/ZugKPxAQUAvTlQoo0QECzxJIJySZmCF/DHdb2Xn/hHndFwX/vfUAC9Hbk6LP"}}</script>
-<script type="module" src="{{ '/assets/js/landschapslijn-3d.js' | relative_url }}" data-overzicht="{{ '/adoptiegebied/landschapslijn/' | relative_url }}" id="l3d-script"></script>
+<script type="module" src="{{ '/assets/js/landschapslijn-3d.js' | relative_url }}" data-overzicht="{{ '/adoptiegebied/landschapslijn/' | relative_url }}" data-dieren="{{ '/assets/img/dieren/' | relative_url }}" id="l3d-script"></script>

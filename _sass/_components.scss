@@ -595,6 +595,7 @@ a.tag-pill {
 // =====================
 $ll-a1: #3b2a1e; $ll-a2: #bdb8ae; $ll-b: #7a3f1d; $ll-c: #d9b566; $ll-veen: #2a2119; $ll-onbekend: #9a958a;
 $ll-e: #c7c2b6; $ll-bh: #2b1d12; $ll-bs: #b4652a;
+$ll-nat: #2f2214; $ll-gley: #6f4a2a;
 $ll-water: #1a6a96;
 // Bodemtypen voor boringen zonder gemeten laagdieptes
 $bk-podzol: #8a6a44; $bk-duin: #cdb074; $bk-humusnat: #39291b;
@@ -638,6 +639,10 @@ $bk-podzol: #8a6a44; $bk-duin: #cdb074; $bk-humusnat: #39291b;
   .ll-profiel__punt circle { fill: $forest; stroke: #fff; stroke-width: 2; }
   .ll-profiel__punt.is-wandje circle { fill: $earth; }
   .ll-profiel__punt text { font-size: 12px; font-weight: 700; fill: $ink; }
+  .ll-bodem__maaiveld { fill: none; stroke: $earth; stroke-width: 2; }
+  .ll-bodem__kolom rect { stroke: rgba(0, 0, 0, 0.25); stroke-width: 0.5; }
+  .ll-bodem__water { stroke: $ll-water; stroke-width: 2.5; }
+  .ll-bodem__label { font-size: 12px; font-weight: 700; fill: $ink; }
 }
 
 .ll-punten { display: grid; gap: $sp-md; margin: $sp-lg 0; }
@@ -670,6 +675,8 @@ $bk-podzol: #8a6a44; $bk-duin: #cdb074; $bk-humusnat: #39291b;
 .ll-kern__laag--Bh { background: $ll-bh; }
 .ll-kern__laag--Bs { background: $ll-bs; }
 .ll-kern__laag--C { background: $ll-c; }
+.ll-kern__laag--nat { background: $ll-nat; }
+.ll-kern__laag--gley { background: $ll-gley; }
 .ll-kern__laag--veen { background: $ll-veen; }
 .ll-kern__laag--onbekend { background: $ll-onbekend; }
 // Hele kolom in één bodemtypekleur (boring zonder gemeten laagdieptes)
@@ -687,7 +694,7 @@ $bk-podzol: #8a6a44; $bk-duin: #cdb074; $bk-humusnat: #39291b;
 }
 .ll-kern__schaal { position: absolute; left: 100%; margin-left: 6px; font-size: 0.65rem; color: $ink-faint; white-space: nowrap; }
 .ll-kern__schaal--0 { top: -0.4rem; }
-.ll-kern__schaal--120 { bottom: -0.4rem; }
+.ll-kern__schaal--onder { bottom: -0.4rem; }
 .ll-punt__gegevens {
   display: grid; grid-template-columns: max-content 1fr; gap: 2px $sp-md; margin: 0; font-size: 0.92rem;
   dt { font-weight: 700; color: $ink-muted; }
@@ -755,6 +762,18 @@ $bk-podzol: #8a6a44; $bk-duin: #cdb074; $bk-humusnat: #39291b;
   canvas { display: block; touch-action: none; position: absolute; inset: 0; }
 }
 .l3d__fout { display: none; position: absolute; inset: 0; place-content: center; padding: $sp-lg; text-align: center; margin: 0; }
+.l3d__beeld:fullscreen {
+  background: $paper; padding: $sp-sm; box-sizing: border-box;
+  display: flex; flex-direction: column;
+  .l3d__stage { height: auto; flex: 1 1 auto; min-height: 0; }
+  .l3d__legenda, .l3d__uitleg { display: none; }
+}
+.l3d__beeld:-webkit-full-screen {
+  background: $paper; padding: $sp-sm; box-sizing: border-box;
+  display: flex; flex-direction: column;
+  .l3d__stage { height: auto; flex: 1 1 auto; min-height: 0; }
+  .l3d__legenda, .l3d__uitleg { display: none; }
+}
 .l3d__pin {
   position: absolute; transform: translate(-50%, -100%); width: 32px; height: 32px; padding: 0; cursor: pointer;
   border-radius: 50%; border: 2px solid $forest; background: #fff; color: $ink; font: 700 14px $font-ui;
@@ -770,25 +789,27 @@ $bk-podzol: #8a6a44; $bk-duin: #cdb074; $bk-humusnat: #39291b;
   &:focus-visible { outline: 3px solid $forest; outline-offset: 2px; }
 }
 .l3d__schuif {
-  display: flex; align-items: center; gap: $sp-sm; font: 600 0.9rem $font-ui; flex: 1 1 260px;
-  input { flex: 1; accent-color: $forest; min-width: 0; }
-  output { font-weight: 400; color: $ink-muted; min-width: 9ch; }
+  display: flex; align-items: center; gap: $sp-sm; font: 600 0.9rem $font-ui; flex: 0 0 auto;
+  input { flex: 0 0 130px; width: 130px; accent-color: $forest; min-width: 0; }
+  output { font-weight: 400; color: $ink-muted; min-width: 6ch; }
 }
 .l3d__legenda {
   list-style: none; padding: 0; margin: $sp-sm 0 0; font-size: 0.82rem; color: $ink-muted; display: grid; gap: 2px;
   li { display: flex; gap: $sp-sm; align-items: center; }
 }
 .l3d__uitleg { font-size: 0.82rem; color: $ink-muted; margin: $sp-sm 0 0; max-width: 62ch; }
-.l3d__dier { flex: none; width: 54px; text-align: center; font-size: 0.82rem; line-height: 1; letter-spacing: 1px; }
 .l3d__kleur { flex: none; width: 22px; height: 10px; border-radius: 2px; }
 .l3d__kleur--water { background: #2f78a8; }
 .l3d__kleur--podzol { background: $bk-podzol; }
 .l3d__kleur--duinvaaggrond { background: $bk-duin; }
 .l3d__kleur--humus-nat { background: $bk-humusnat; }
+.l3d__kleur--a { background: $ll-a1; }
 .l3d__kleur--e { background: $ll-e; }
 .l3d__kleur--bh { background: $ll-bh; }
 .l3d__kleur--bs { background: $ll-bs; }
 .l3d__kleur--c { background: $ll-c; }
+.l3d__kleur--nat { background: $ll-nat; }
+.l3d__kleur--gley { background: $ll-gley; }
 .l3d__kleur--meetwater { border: 3px solid #1a6a96; border-radius: 50%; width: 14px; height: 14px; }
 .l3d__kaartje {
   background: $white-card; border: 1px solid $cream-border; border-radius: $radius-md; padding: $sp-md; align-self: start;
