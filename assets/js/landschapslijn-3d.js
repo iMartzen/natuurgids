@@ -1,7 +1,7 @@
 // 3D-weergave van de landschapslijn Oud Meer: echt AHN-terrein, echte punten.
 // Niets in dit beeld is verzonnen: lagen verschijnen pas als ze in
 // _landschapslijn/lagen.csv staan.
-import { laadTerrein, route, HORIZONT, fmt } from './landschapslijn-terrein.js';
+import { laadTerrein, route, HORIZONT, BODEM_KLASSE, fmt } from './landschapslijn-terrein.js';
 
 const stage = document.getElementById('l3d-stage');
 const kaartje = document.getElementById('l3d-kaartje');
@@ -112,13 +112,39 @@ function zetHoogte() {
   for (const q of plaats) q.obj.position.set(wx(q.p.RD_x), wy(T.hoogte(q.p.RD_x, q.p.RD_y)) + q.lift, wz(q.p.RD_y));
 }
 
+// --- dieren die we zelf bij een punt zagen (eigen veldwaarnemingen) ---
+// Het icoontje volgt uit de tekst in de kolom dieren; de tekst zelf blijft
+// leidend en staat in het kaartje. Geen punt zonder waarneming krijgt een dier.
+const fauna = new THREE.Group(); scene.add(fauna);
+const DIER_ICOON = [[/buizerd|roofvogel|vogel/i, '🦅'], [/\bree\b/i, '🦌'], [/haas/i, '🐇'], [/vos/i, '🦊'], [/kikker|pad\b/i, '🐸']];
+const dierIcoon = t => { for (const [re, e] of DIER_ICOON) if (re.test(t)) return e; return '🐾'; };
+function dierSprite(emoji) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.font = '92px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(emoji, 64, 70);
+  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }));
+  s.scale.set(1.4, 1.4, 1.4);
+  return s;
+}
+const dieren = [];
+for (const p of punten) {
+  if (!p.dieren) continue;
+  const s = dierSprite(dierIcoon(String(p.dieren))); fauna.add(s);
+  dieren.push({ obj: s, p, lift: 2.8, fase: Math.random() * Math.PI * 2 });
+}
+
 // --- boorkern (1 eenheid = 13 cm), opgetild boven het geselecteerde punt ---
 const kern = new THREE.Group(); scene.add(kern);
 const CM = 1 / 13;
 let kernT = 0, huidig = 0;
 function bouwKern(p) {
   kern.clear(); kernT = 0;
-  const diepte = Math.max(120, ...p.lagen.map(l => l.tot_cm || 0));
+  const diepLaag = Math.max(0, ...p.lagen.map(l => l.tot_cm || 0));
+  // Met gemeten lagen: tot de diepste laag. Zonder: een kolom van 120 cm,
+  // gekleurd naar bodemtype (geen verzonnen laagdieptes).
+  const diepte = p.lagen.length ? Math.max(diepLaag, p.water_cm_onder_maaiveld || 0) : 120;
   if (p.lagen.length) {
     for (const l of p.lagen) {
       const h = ((l.tot_cm ?? l.van_cm) - l.van_cm) * CM;
@@ -128,7 +154,7 @@ function bouwKern(p) {
     }
   } else {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, diepte * CM, 24),
-      new THREE.MeshLambertMaterial({ color: '#9a958a', transparent: true, opacity: 0.5 }));
+      new THREE.MeshLambertMaterial({ color: bodem(p)[1] }));
     m.position.y = diepte * CM / 2; kern.add(m);
   }
   if (p.water_cm_onder_maaiveld != null) {
@@ -155,6 +181,7 @@ const leeg = () => maak('span', { class: 'll-leeg', text: 'nog aan te vullen' })
 const veld = v => (v == null || v === '' ? leeg() : String(v));
 const slug = v => String(v).toLowerCase().replace(/[^a-z0-9_-]/g, '-');
 const horizont = l => HORIZONT[l.klasse] || HORIZONT[l.horizont] || HORIZONT.onbekend;
+const bodem = p => BODEM_KLASSE[p.bodemklasse] || BODEM_KLASSE.onbekend;
 
 const pinnen = punten.map((p, i) => {
   const b = document.createElement('button');
@@ -167,17 +194,26 @@ function kies(i) {
   huidig = i; const p = punten[i];
   pinnen.forEach((b, j) => b.setAttribute('aria-pressed', j === i));
 
-  const lagen = p.lagen.length
-    ? maak('ul', { class: 'l3d__lagen' }, ...p.lagen.map(l => {
-        const kleur = maak('i');
-        kleur.style.background = horizont(l)[1];
-        const tekst = [`${l.van_cm}–${l.tot_cm} cm · ${horizont(l)[0]}`, l.grondsoort, l.kleur].filter(Boolean).join(', ');
-        return maak('li', {}, kleur, tekst);
-      }))
-    : maak('p', { class: 'll-leeg', text: 'Nog geen lagen ingevoerd.' });
-  const water = p.water_cm_onder_maaiveld != null
+  let lagen;
+  if (p.lagen.length) {
+    const lijst = maak('ul', { class: 'l3d__lagen' }, ...p.lagen.map(l => {
+      const kleur = maak('i');
+      kleur.style.background = horizont(l)[1];
+      const tekst = [`${l.van_cm} tot ${l.tot_cm} cm · ${horizont(l)[0]}`, l.grondsoort, l.kleur].filter(Boolean).join(', ');
+      return maak('li', {}, kleur, tekst);
+    }));
+    lagen = maak('div', {}, lijst,
+      maak('p', { class: 'l3d__bron', text: 'Grenzen bij benadering (foto podzolwandje, 25 november 2026).' }));
+  } else {
+    const kleur = maak('i');
+    Object.assign(kleur.style, { display: 'inline-block', width: '14px', height: '14px', borderRadius: '2px', verticalAlign: 'middle', marginRight: '6px', background: bodem(p)[1] });
+    lagen = maak('div', {},
+      maak('p', {}, kleur, `Kolom gekleurd naar bodemtype: ${bodem(p)[0]}.`),
+      maak('p', { class: 'll-leeg', text: 'Laagdieptes zijn per boring niet gemeten. Alleen bij het podzolwandje P zijn de lagen uitgewerkt.' }));
+  }
+  const waterTekst = p.water_cm_onder_maaiveld != null
     ? `${p.water_cm_onder_maaiveld} cm onder maaiveld (${fmt(p.water_m_NAP)} m NAP)`
-    : (p.notitie && String(p.notitie).includes('nat') ? String(p.notitie) : leeg());
+    : (p.notitie && String(p.notitie).includes('nat') ? String(p.notitie) : null);
   const naast = p.naast_lijn_m > 5 ? `, ${p.naast_lijn_m} m ${p.naast_kant}` : '';
 
   const vorig = maak('button', { class: 'l3d__knop', type: 'button', text: '← Vorig' });
@@ -187,16 +223,24 @@ function kies(i) {
   const link = maak('a', { text: 'Alles over dit punt in het overzicht' });
   link.href = `${overzichtUrl}#punt-${encodeURIComponent(slug(p.punt))}`;
 
+  const gegevens = maak('dl', { class: 'll-punt__gegevens' });
+  const rij = (label, waarde) => { if (waarde != null && waarde !== '') gegevens.append(maak('dt', { text: label }), maak('dd', {}, String(waarde))); };
+  rij('Bodemtype', p.bodemtype);
+  rij('Bodemkaart', p.bodemkaart);
+  rij('Landschap', p.landschap);
+  rij('Natuurtype', p.natuurtype);
+  rij('Grondwatertrap', p.grondwatertrap);
+  rij('Water', waterTekst);
+  if (p.boordiepte_cm) rij('Geboorde diepte', `tot ${p.boordiepte_cm} cm`);
+  rij('Begroeiing', p.begroeiing);
+  rij('Dieren', p.dieren);
+
   kaartje.replaceChildren(
     maak('h2', { text: p.soort === 'wandje' ? 'Podzolwandje' : `Boring ${p.punt}` }),
     maak('p', { class: 'l3d__meta', text: `${p.afstand_m} m langs de lijn${naast} · ${fmt(p.hoogte_AHN_m_NAP)} m NAP` }),
     maak('h3', { text: 'Bodemlagen' }),
     lagen,
-    maak('dl', { class: 'll-punt__gegevens' },
-      maak('dt', { text: 'Bodemtype' }), maak('dd', {}, veld(p.bodemtype)),
-      maak('dt', { text: 'Water' }), maak('dd', {}, water),
-      maak('dt', { text: 'Begroeiing' }), maak('dd', {}, veld(p.begroeiing)),
-      maak('dt', { text: 'Dieren' }), maak('dd', {}, veld(p.dieren))),
+    gegevens,
     maak('div', { class: 'l3d__nav' }, vorig, volgend),
     maak('p', { class: 'l3d__bron' }, link),
   );
@@ -286,6 +330,11 @@ renderer.setAnimationLoop(nu => {
   kernT = Math.min(1, kernT + dt * 1.6);
   kern.position.set(wx(p.RD_x), wy(T.hoogte(p.RD_x, p.RD_y)) + (1 - Math.pow(1 - kernT, 3)) * 1.4, wz(p.RD_y));
   kern.scale.y = Math.max(0.01, kernT);
+
+  for (const d of dieren) {
+    const bob = Math.sin(nu / 1000 * 1.5 + d.fase) * 0.18;
+    d.obj.position.set(wx(d.p.RD_x), wy(T.hoogte(d.p.RD_x, d.p.RD_y)) + d.lift + bob, wz(d.p.RD_y));
+  }
 
   punten.forEach((q, i) => {
     const top = i === huidig ? (kern.userData.top || 5) + 2.2 : 1.6;

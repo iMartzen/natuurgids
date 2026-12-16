@@ -594,7 +594,10 @@ a.tag-pill {
 // Landschapslijn
 // =====================
 $ll-a1: #3b2a1e; $ll-a2: #bdb8ae; $ll-b: #7a3f1d; $ll-c: #d9b566; $ll-veen: #2a2119; $ll-onbekend: #9a958a;
+$ll-e: #c7c2b6; $ll-bh: #2b1d12; $ll-bs: #b4652a;
 $ll-water: #1a6a96;
+// Bodemtypen voor boringen zonder gemeten laagdieptes
+$bk-podzol: #8a6a44; $bk-duin: #cdb074; $bk-humusnat: #39291b;
 
 .ll-actie { margin: $sp-lg 0; }
 .ll-knop {
@@ -660,11 +663,20 @@ $ll-water: #1a6a96;
 }
 .ll-kern__laag { position: absolute; left: 0; right: 0; }
 .ll-kern__laag--A1 { background: $ll-a1; }
+.ll-kern__laag--A { background: $ll-a1; }
 .ll-kern__laag--A2 { background: $ll-a2; }
+.ll-kern__laag--E { background: $ll-e; }
 .ll-kern__laag--B { background: $ll-b; }
+.ll-kern__laag--Bh { background: $ll-bh; }
+.ll-kern__laag--Bs { background: $ll-bs; }
 .ll-kern__laag--C { background: $ll-c; }
 .ll-kern__laag--veen { background: $ll-veen; }
 .ll-kern__laag--onbekend { background: $ll-onbekend; }
+// Hele kolom in één bodemtypekleur (boring zonder gemeten laagdieptes)
+.ll-kern__type { position: absolute; inset: 0; }
+.ll-kern__type--podzol { background: $bk-podzol; }
+.ll-kern__type--duinvaaggrond { background: $bk-duin; }
+.ll-kern__type--humus-nat { background: $bk-humusnat; }
 .ll-kern__leeg {
   position: absolute; inset: 0; writing-mode: vertical-rl; transform: rotate(180deg);
   display: grid; place-items: center; font-size: 0.7rem; color: $ink-faint;
@@ -683,6 +695,38 @@ $ll-water: #1a6a96;
   ul { margin: 0; padding-left: 1.1rem; }
 }
 .ll-leeg { color: $ink-faint; font-style: italic; }
+.ll-bodemlegenda {
+  list-style: none; padding: 0; margin: $sp-md 0;
+  display: grid; gap: 4px;
+  li { display: flex; align-items: center; }
+}
+.ll-swatch {
+  display: inline-block; flex: none; width: 16px; height: 16px; border-radius: 3px;
+  margin-right: 8px; border: 1px solid rgba(0, 0, 0, 0.15);
+}
+.ll-gbif {
+  display: grid; gap: $sp-md $sp-lg; margin: $sp-md 0;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.ll-gbif__groep {
+  h4 { margin: 0 0 $sp-xs; font-size: 0.95rem; font-family: $font-ui; }
+  ul { list-style: none; padding: 0; margin: 0; font-size: 0.9rem; }
+  li { display: flex; align-items: baseline; gap: 6px; padding: 1px 0; }
+}
+.ll-gbif__nl { font-weight: 600; }
+.ll-gbif__wet { color: $ink-muted; font-style: italic; font-size: 0.82rem; }
+.ll-gbif__aantal { margin-left: auto; color: $ink-faint; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.ll-tijdlijn {
+  list-style: none; margin: $sp-md 0; padding: 0 0 0 $sp-md;
+  border-left: 2px solid $cream-border;
+  li { position: relative; padding: 0 0 $sp-md $sp-md; }
+  li:last-child { padding-bottom: 0; }
+  li::before {
+    content: ''; position: absolute; left: calc(-#{$sp-md} - 7px); top: 5px;
+    width: 12px; height: 12px; border-radius: 50%; background: $forest; border: 2px solid $white-card;
+  }
+}
+.ll-tijdlijn__jaar { display: block; font-family: $font-ui; font-weight: 700; color: $forest; }
 .ll-punt__fotos {
   display: flex; gap: $sp-sm; overflow-x: auto; margin-top: $sp-md;
   img { height: 140px; border-radius: $radius-sm; }
@@ -734,9 +778,17 @@ $ll-water: #1a6a96;
   list-style: none; padding: 0; margin: $sp-sm 0 0; font-size: 0.82rem; color: $ink-muted; display: grid; gap: 2px;
   li { display: flex; gap: $sp-sm; align-items: center; }
 }
+.l3d__uitleg { font-size: 0.82rem; color: $ink-muted; margin: $sp-sm 0 0; max-width: 62ch; }
+.l3d__dier { flex: none; width: 54px; text-align: center; font-size: 0.82rem; line-height: 1; letter-spacing: 1px; }
 .l3d__kleur { flex: none; width: 22px; height: 10px; border-radius: 2px; }
 .l3d__kleur--water { background: #2f78a8; }
-.l3d__kleur--leeg { background: rgba(154, 149, 138, 0.45); border: 1px solid $ink-faint; }
+.l3d__kleur--podzol { background: $bk-podzol; }
+.l3d__kleur--duinvaaggrond { background: $bk-duin; }
+.l3d__kleur--humus-nat { background: $bk-humusnat; }
+.l3d__kleur--e { background: $ll-e; }
+.l3d__kleur--bh { background: $ll-bh; }
+.l3d__kleur--bs { background: $ll-bs; }
+.l3d__kleur--c { background: $ll-c; }
 .l3d__kleur--meetwater { border: 3px solid #1a6a96; border-radius: 50%; width: 14px; height: 14px; }
 .l3d__kaartje {
   background: $white-card; border: 1px solid $cream-border; border-radius: $radius-md; padding: $sp-md; align-self: start;

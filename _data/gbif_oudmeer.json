@@ -1,0 +1,180 @@
+{
+  "opgehaald": "2026-12-16",
+  "centrum": [
+    51.5156,
+    5.455
+  ],
+  "straal_m": 800,
+  "periode": "2016 tot 2026",
+  "totaal": 3641,
+  "soorten": [
+    {
+      "key": 2498261,
+      "wet": "Aythya fuligula",
+      "nl": "Kuifeend",
+      "groep": "Vogels",
+      "aantal": 90
+    },
+    {
+      "key": 2487879,
+      "wet": "Cyanistes caeruleus",
+      "nl": "Pimpelmees",
+      "groep": "Vogels",
+      "aantal": 80
+    },
+    {
+      "key": 2487883,
+      "wet": "Lophophanes cristatus",
+      "nl": "Kuifmees",
+      "groep": "Vogels",
+      "aantal": 73
+    },
+    {
+      "key": 2494422,
+      "wet": "Fringilla coelebs",
+      "nl": "Vink",
+      "groep": "Vogels",
+      "aantal": 63
+    },
+    {
+      "key": 2484596,
+      "wet": "Regulus regulus",
+      "nl": "Goudhaan",
+      "groep": "Vogels",
+      "aantal": 61
+    },
+    {
+      "key": 9705453,
+      "wet": "Parus major",
+      "nl": "Koolmees",
+      "groep": "Vogels",
+      "aantal": 60
+    },
+    {
+      "key": 7806848,
+      "wet": "Certhia brachydactyla",
+      "nl": "Boomkruiper",
+      "groep": "Vogels",
+      "aantal": 55
+    },
+    {
+      "key": 2477968,
+      "wet": "Dendrocopos major",
+      "nl": "Grote Bonte Specht",
+      "groep": "Vogels",
+      "aantal": 52
+    },
+    {
+      "key": 9761484,
+      "wet": "Anas platyrhynchos",
+      "nl": "Wilde Eend",
+      "groep": "Vogels",
+      "aantal": 52
+    },
+    {
+      "key": 1424067,
+      "wet": "Lestes virens",
+      "nl": "Tengere pantserjuffer",
+      "groep": "Libellen",
+      "aantal": 50
+    },
+    {
+      "key": 2492462,
+      "wet": "Erithacus rubecula",
+      "nl": "Roodborst",
+      "groep": "Vogels",
+      "aantal": 50
+    },
+    {
+      "key": 9702100,
+      "wet": "Zootoca vivipara",
+      "nl": "levendbarende hagedis",
+      "groep": "Reptielen",
+      "aantal": 49
+    },
+    {
+      "key": 2498036,
+      "wet": "Anser anser",
+      "nl": "Grauwe Gans",
+      "groep": "Vogels",
+      "aantal": 46
+    },
+    {
+      "key": 1685536,
+      "wet": "Metrioptera brachyptera",
+      "nl": "Heidesabelsprinkhaan",
+      "groep": "Andere insecten",
+      "aantal": 45
+    },
+    {
+      "key": 2495000,
+      "wet": "Aegithalos caudatus",
+      "nl": "Staartmees",
+      "groep": "Vogels",
+      "aantal": 45
+    },
+    {
+      "key": 5229493,
+      "wet": "Garrulus glandarius",
+      "nl": "Gaai",
+      "groep": "Vogels",
+      "aantal": 45
+    },
+    {
+      "key": 8214667,
+      "wet": "Anas crecca",
+      "nl": "Wintertaling",
+      "groep": "Vogels",
+      "aantal": 43
+    },
+    {
+      "key": 8168319,
+      "wet": "Amanita muscaria",
+      "nl": "Vliegenzwam",
+      "groep": "Paddenstoelen",
+      "aantal": 42
+    },
+    {
+      "key": 9409796,
+      "wet": "Corvus corone",
+      "nl": "Kraai",
+      "groep": "Vogels",
+      "aantal": 40
+    },
+    {
+      "key": 2482048,
+      "wet": "Tachybaptus ruficollis",
+      "nl": "Dodaars",
+      "groep": "Vogels",
+      "aantal": 38
+    },
+    {
+      "key": 5051273,
+      "wet": "Enallagma cyathigerum",
+      "nl": "Watersnuffel",
+      "groep": "Libellen",
+      "aantal": 38
+    },
+    {
+      "key": 2490719,
+      "wet": "Turdus merula",
+      "nl": "Merel",
+      "groep": "Vogels",
+      "aantal": 35
+    },
+    {
+      "key": 1711091,
+      "wet": "Stethophyma grossum",
+      "nl": "Moerassprinkhaan",
+      "groep": "Andere insecten",
+      "aantal": 34
+    },
+    {
+      "key": 2493091,
+      "wet": "Phylloscopus collybita",
+      "nl": "Tjiftjaf",
+      "groep": "Vogels",
+      "aantal": 34
+    }
+  ]
+}

@@ -105,11 +105,25 @@ export function route(punten, terrein, stap = 5) {
 // Kleuren per horizont, gedeeld met de CSS van de puntkaarten.
 export const HORIZONT = {
   A1: ['Humuslaag (A1)', '#3b2a1e'],
+  A: ['Humuslaag (A)', '#3b2a1e'],
   A2: ['Uitspoelingslaag (A2)', '#bdb8ae'],
+  E: ['Uitspoelingslaag (E), loodzand', '#c7c2b6'],
   B: ['Inspoelingslaag (B)', '#7a3f1d'],
+  Bh: ['Humusinspoeling (Bh)', '#2b1d12'],
+  Bs: ['IJzerinspoeling (Bs)', '#b4652a'],
   C: ['Moedermateriaal (C)', '#d9b566'],
   veen: ['Veen', '#2a2119'],
   onbekend: ['Laag', '#9a958a'],
+};
+
+// Kleuren per bodemtype, voor boringen zonder gemeten laagdieptes.
+// Zelfde kleuren als de CSS-klassen ll-kern--<klasse> en l3d__kleur--<klasse>.
+export const BODEM_KLASSE = {
+  podzol: ['Podzol', '#8a6a44'],
+  duinvaaggrond: ['Duinvaaggrond (stuifzand)', '#cdb074'],
+  'humus-nat': ['Humus op donker zand (nat)', '#39291b'],
+  water: ['Water', '#2f78a8'],
+  onbekend: ['Nog niet bepaald', '#9a958a'],
 };
 
 export const fmt = (v, d = 2) => v == null ? '' : Number(v).toLocaleString('nl-NL', { minimumFractionDigits: d, maximumFractionDigits: d });

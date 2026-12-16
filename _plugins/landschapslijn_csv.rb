@@ -17,7 +17,7 @@ module Landschapslijn
   GETALLEN = %w[breedtegraad lengtegraad RD_x RD_y hoogte_AHN_m_NAP
                 water_cm_onder_maaiveld water_m_NAP humus_cm roest_cm
                 van_cm tot_cm].freeze
-  HORIZONTEN = %w[A1 A2 B C veen onbekend].freeze
+  HORIZONTEN = %w[A1 A2 A E B Bh Bs C veen onbekend].freeze
   # Puntnummers en fotonamen komen in id's, klassen en URL's terecht:
   # alleen letters, cijfers, punt, streepje en liggend streepje.
   VEILIG_PUNT = /\A[A-Za-z0-9_-]{1,12}\z/.freeze
